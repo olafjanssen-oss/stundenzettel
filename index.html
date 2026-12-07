@@ -37,10 +37,11 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .sheet .bar{height:6px;background:var(--pri);margin:0 -18px 16px;border-radius:6px 6px 0 0}
 .sheet h3{margin:0;font-size:24px}.sheet .fi{font-size:14px;color:#333;margin:2px 0 12px}
 .sheet dl{margin:0;border-top:1px solid #ccc}
-.sheet dl div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid #ddd}
-.sheet dt{font-size:13px;color:#444}.sheet dd{margin:0;font-weight:700;font-size:15px;overflow-wrap:anywhere}
-.sheet .tot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f2f2f2;padding:10px 12px;margin-top:12px}
+.sheet dl div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:9px 0;border-bottom:1px solid #ddd}
+.sheet dt{font-size:13px;color:#444}.sheet dd{margin:0;font-weight:700;font-size:15px;overflow-wrap:break-word;hyphens:auto}
+.sheet .tot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#f2f2f2;padding:10px 12px;margin-top:12px}
 .sheet .tot span{font-size:13px}.sheet .tot b{font-size:18px;white-space:nowrap}
+@media(max-width:480px){#prev{padding:14px}.sheet{padding:0 12px 12px}.sheet .bar{margin:0 -12px 14px}}
 .chk{background:#fff7e0;border:1px solid #f0d58a;color:#5c4400;border-radius:10px;padding:10px 12px;font-size:14px;margin:14px 0}
 .small{font-size:13px;color:var(--mut);text-align:center;margin-top:14px}
 </style>
