@@ -31,6 +31,17 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .btn.out{background:#fff;color:var(--ink);border:1.5px solid var(--line);margin-top:10px}
 .err{color:#c62828;font-size:14px;margin:0 0 12px;display:none}
 .ok{display:none;margin-top:16px;padding:14px;border-radius:10px;background:#e8f5ee;color:#14532d;font-size:15px}
+#prev{display:none}
+.ph{font-weight:700;font-size:20px;margin:0 0 4px}.pm{color:var(--mut);font-size:15px;margin:0 0 14px}
+.sheet{background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 18px rgb(15 23 42/.10);padding:0 18px 16px;font-family:Helvetica,Arial,sans-serif;color:#111}
+.sheet .bar{height:6px;background:var(--pri);margin:0 -18px 16px;border-radius:6px 6px 0 0}
+.sheet h3{margin:0;font-size:24px}.sheet .fi{font-size:14px;color:#333;margin:2px 0 12px}
+.sheet dl{margin:0;border-top:1px solid #ccc}
+.sheet dl div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid #ddd}
+.sheet dt{font-size:13px;color:#444}.sheet dd{margin:0;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.sheet .tot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f2f2f2;padding:10px 12px;margin-top:12px}
+.sheet .tot span{font-size:13px}.sheet .tot b{font-size:18px;white-space:nowrap}
+.chk{background:#fff7e0;border:1px solid #f0d58a;color:#5c4400;border-radius:10px;padding:10px 12px;font-size:14px;margin:14px 0}
 .small{font-size:13px;color:var(--mut);text-align:center;margin-top:14px}
 </style>
 </head>
@@ -38,7 +49,7 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 <div class="wrap">
   <div class="head">
     <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-    <div><h1>Stundenmeldung</h1><p class="sub" id="firmaTxt">Nach der Veranstaltung ausfüllen und als PDF senden</p></div>
+    <div><h1>Stundenmeldung</h1><p class="sub" id="firmaTxt">Nach der Veranstaltung ausfüllen, prüfen und als PDF senden</p></div>
   </div>
 
   <form class="card" id="frm" novalidate>
@@ -53,11 +64,21 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
     </div>
     <div class="f"><label for="bem">Bemerkung</label><textarea id="bem" placeholder="optional"></textarea></div>
     <div class="total"><span>Arbeitszeit</span><b id="live">0:00 Std.</b></div>
-    <button class="btn" type="submit">PDF erstellen und senden</button>
+    <button class="btn" type="submit">Weiter zur Vorschau</button>
+  </form>
+
+  <section class="card" id="prev" aria-live="polite">
+    <p class="ph">Bitte prüfen</p>
+    <p class="pm">So sieht dein PDF aus. Stimmt alles?</p>
+    <div class="sheet" id="sheet"></div>
+    <div class="chk">Bitte Name, Datum und Zeiten genau prüfen. Bei einem Fehler auf „Zurück und ändern“ tippen.</div>
+    <button class="btn" id="send" type="button">Stimmt – PDF senden</button>
+    <button class="btn out" id="back" type="button">Zurück und ändern</button>
     <div class="ok" id="ok" role="status"></div>
     <button class="btn out" id="again" type="button" style="display:none">PDF nochmal senden</button>
     <button class="btn out" id="dl" type="button" style="display:none">PDF speichern</button>
-  </form>
+    <button class="btn out" id="neu" type="button" style="display:none">Neue Meldung ausfüllen</button>
+  </section>
   <p class="small">Es werden keine Daten im Internet gespeichert. Das PDF entsteht direkt auf deinem Handy.</p>
 </div>
 
@@ -151,6 +172,32 @@ function send(){
 }
 $('again').addEventListener('click',send);
 $('dl').addEventListener('click',download);
+var cur=null;
+function escH(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function showPrev(r){
+  cur=r;file=null;var m=mins(r.beg,r.end,r.pau);
+  var rows=[['Mitarbeiter',r.name],['Veranstaltung',r.ev],['Datum',wd(r.dat)+', '+dd(r.dat)],['Beginn',r.beg+' Uhr'],['Ende',r.end+' Uhr'+(r.end<=r.beg?' (Folgetag)':'')],['Pause',pauTxt(r.pau)]];
+  if(r.bem)rows.push(['Bemerkung',r.bem]);
+  $('sheet').innerHTML='<div class="bar"></div><h3>Stundenmeldung</h3>'+(FIRMA?'<p class="fi">'+escH(FIRMA)+'</p>':'<p class="fi"></p>')+
+    '<dl>'+rows.map(function(x){return '<div><dt>'+x[0]+'</dt><dd>'+escH(x[1])+'</dd></div>'}).join('')+'</dl>'+
+    '<div class="tot"><span>Arbeitszeit gesamt</span><b>'+hm(m)+' Std. ('+dec(m)+' Std.)</b></div>';
+  $('ok').style.display='none';['again','dl','neu'].forEach(function(i){$(i).style.display='none'});
+  $('send').style.display='block';$('back').style.display='block';
+  $('frm').style.display='none';$('prev').style.display='block';window.scrollTo(0,0);
+}
+$('back').addEventListener('click',function(){$('prev').style.display='none';$('frm').style.display='block';window.scrollTo(0,0)});
+$('send').addEventListener('click',function(){
+  if(!cur)return;
+  file=new File([makePdf(cur)],fname(cur),{type:'application/pdf'});
+  $('ok').style.display='block';$('ok').textContent='PDF ist fertig.';
+  $('send').style.display='none';$('back').style.display='none';
+  ['again','dl','neu'].forEach(function(i){$(i).style.display='block'});
+  send();
+});
+$('neu').addEventListener('click',function(){
+  cur=null;file=null;$('ev').value='';$('bem').value='';$('beg').value='';$('end').value='';$('pau').value='0';$('dat').value=today();upd();
+  $('prev').style.display='none';$('frm').style.display='block';window.scrollTo(0,0);
+});
 $('frm').addEventListener('submit',function(e){
   e.preventDefault();
   var r={name:$('name').value.trim(),ev:$('ev').value.trim(),dat:$('dat').value,beg:$('beg').value,end:$('end').value,pau:Number($('pau').value)||0,bem:$('bem').value.trim()};
@@ -159,10 +206,7 @@ $('frm').addEventListener('submit',function(e){
   if(miss.length){$('err').textContent='Bitte noch ausfüllen: '+miss.join(', ');$('err').style.display='block';return}
   $('err').style.display='none';
   try{localStorage.setItem('sm-name',r.name)}catch(e){}
-  file=new File([makePdf(r)],fname(r),{type:'application/pdf'});
-  $('ok').style.display='block';$('ok').textContent='PDF ist fertig.';
-  $('again').style.display='block';$('dl').style.display='block';
-  send();
+  showPrev(r);
 });
 })();
 </script>
