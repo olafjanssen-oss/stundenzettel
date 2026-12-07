@@ -18,10 +18,11 @@ h1{font-size:26px;line-height:1.1;margin:0}
 .f{margin-bottom:14px}
 label{display:block;font-weight:600;font-size:15px;margin-bottom:5px}
 .req{color:#c62828}
-input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1.5px solid var(--line);border-radius:8px;padding:11px 12px;min-height:46px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1.5px solid var(--line);border-radius:8px;padding:11px 12px;min-height:46px}
 textarea{min-height:76px;resize:vertical}
-input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--pri);outline-offset:1px}
-input.bad{border-color:#c62828}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--pri);outline-offset:1px}
+input.bad,select.bad{border-color:#c62828}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235b6474' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 @media(max-width:400px){.row{grid-template-columns:1fr 1fr}.row .f:last-child{grid-column:1/-1}}
 .total{display:flex;justify-content:space-between;align-items:center;background:var(--soft);border-radius:10px;padding:12px 14px;margin:4px 0 16px}
@@ -46,9 +47,9 @@ input.bad{border-color:#c62828}
     <div class="f"><label for="ev">Veranstaltung <span class="req">*</span></label><input id="ev" autocomplete="off" placeholder="z. B. Hochzeit Müller, Stadthalle"></div>
     <div class="f"><label for="dat">Datum <span class="req">*</span></label><input id="dat" type="date"></div>
     <div class="row">
-      <div class="f"><label for="beg">Beginn <span class="req">*</span></label><input id="beg" type="time"></div>
-      <div class="f"><label for="end">Ende <span class="req">*</span></label><input id="end" type="time"></div>
-      <div class="f"><label for="pau">Pause (Min.)</label><input id="pau" type="number" min="0" step="5" inputmode="numeric" value="0"></div>
+      <div class="f"><label for="beg">Beginn <span class="req">*</span></label><select id="beg"></select></div>
+      <div class="f"><label for="end">Ende <span class="req">*</span></label><select id="end"></select></div>
+      <div class="f"><label for="pau">Pause</label><select id="pau"></select></div>
     </div>
     <div class="f"><label for="bem">Bemerkung</label><textarea id="bem" placeholder="optional"></textarea></div>
     <div class="total"><span>Arbeitszeit</span><b id="live">0:00 Std.</b></div>
@@ -78,8 +79,13 @@ function wd(s){var a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2]).
 if(FIRMA){$('firmaTxt').textContent=FIRMA;document.title='Stundenmeldung – '+FIRMA}
 try{$('name').value=localStorage.getItem('sm-name')||''}catch(e){}
 $('dat').value=today();
+var tOpts='<option value="">--:--</option>';for(var t=0;t<1440;t+=15)tOpts+='<option value="'+pad(Math.floor(t/60))+':'+pad(t%60)+'">'+pad(Math.floor(t/60))+':'+pad(t%60)+'</option>';
+$('beg').innerHTML=tOpts;$('end').innerHTML=tOpts;
+function pauTxt(m){m=Number(m)||0;if(!m)return 'keine';var h=Math.floor(m/60),n=m%60;return h?(h+' Std.'+(n?' '+n+' Min.':'')):(n+' Min.')}
+var pOpts='';for(var q=0;q<=120;q+=15)pOpts+='<option value="'+q+'">'+(q?pauTxt(q):'Keine Pause')+'</option>';
+$('pau').innerHTML=pOpts;$('pau').value='0';
 function upd(){$('live').textContent=hm(mins($('beg').value,$('end').value,$('pau').value))+' Std.'}
-['beg','end','pau'].forEach(function(i){$(i).addEventListener('input',upd)});
+['beg','end','pau'].forEach(function(i){$(i).addEventListener('change',upd)});
 
 /* ---- Minimaler PDF-Ersteller (A4, Helvetica, Umlaute) ---- */
 function enc(s){
@@ -96,7 +102,7 @@ function makePdf(r){
   txt(50,y,22,true,'Stundenmeldung');
   if(FIRMA)txt(50,y-22,12,false,FIRMA);
   y-=60; line(y+18,0.8,0.5);
-  var rows=[['Mitarbeiter',r.name],['Veranstaltung',r.ev],['Datum',wd(r.dat)+', '+dd(r.dat)],['Beginn',r.beg+' Uhr'],['Ende',r.end+' Uhr'+(mins(r.beg,r.end,0)>0&&r.end<=r.beg?' (Folgetag)':'')],['Pause',r.pau+' Min.']];
+  var rows=[['Mitarbeiter',r.name],['Veranstaltung',r.ev],['Datum',wd(r.dat)+', '+dd(r.dat)],['Beginn',r.beg+' Uhr'],['Ende',r.end+' Uhr'+(mins(r.beg,r.end,0)>0&&r.end<=r.beg?' (Folgetag)':'')],['Pause',pauTxt(r.pau)]];
   if(r.bem)rows.push(['Bemerkung',r.bem]);
   rows.forEach(function(row){
     var ls=wrap(row[1],52);
